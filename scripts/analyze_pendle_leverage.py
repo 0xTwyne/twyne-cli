@@ -69,12 +69,26 @@ TWAP_WINDOW = 900  # 900s TWAP for the Pendle fair price
 SEL_BATCH = "c16ae7a4"  # EVC.batch(BatchItem[])
 SEL_SET_OPERATOR = "9f5c462a"  # EVC.setAccountOperator(address,address,bool)
 SEL_EXECUTE_LEVERAGE = "9a053b5e"  # (Aave/Euler)LeverageOperator.executeLeverage(...)
-SEL_EXECUTE_LOOP = "c855b350"  # StrataPendleLoopOperator.executeLoop(LoopParams)
+SEL_EXECUTE_LOOP = "ed16e5f9"  # StrataPendleLoopOperator.executeLoop(LoopParams) — LoopStep gained a
+# PendleLimitOrderData `limit` field (limit-order routing), moving the selector from the old c855b350.
+SEL_EXECUTE_LEVERAGE_FL = "934bb94d"  # StrataPendleLeverageOperator_FL.executeLeverage(LeverageParams)
 SEL_DEPOSIT_UNDERLYING = "b9f5be41"  # CollateralVault.depositUnderlying(uint256)
+
+# Reusable ABI type fragments for the Pendle order-book structs shared by executeLoop and the FL
+# operator's executeLeverage. Kept as strings so both decoders stay in sync with the on-chain structs.
+_APPROX = "(uint256,uint256,uint256,uint256,uint256)"  # PendleApproxParams
+_ORDER = "(uint256,uint256,uint256,uint8,address,address,address,address,uint256,uint256,uint256,bytes)"
+_FILL = f"({_ORDER},bytes,uint256)"  # PendleFillOrderParams
+_LIMIT = f"(address,uint256,{_FILL}[],{_FILL}[],bytes)"  # PendleLimitOrderData
+_LOOP_STEP = f"(uint256,uint256,{_APPROX},{_LIMIT})"  # LoopStep {borrowUSDe, minPtOut, guessPtOut, limit}
+_LOOP_PARAMS = f"(address,uint256,address,uint256,{_LOOP_STEP}[])"
+# LeverageParams {cv, seedUSDe, flashloanUSDe, market, minPtOut, deadline, guessPtOut, limit}
+_LEVERAGE_PARAMS = f"(address,uint256,uint256,address,uint256,uint256,{_APPROX},{_LIMIT})"
 
 KNOWN_OPERATORS = {
     "0x451949bde57abe2f5dbd4758cd50c6dcfc093a4c": "AaveV3LeverageOperator",
     "0x335ab81f1c3d9f72639004d3e982902458cf29b3": "EulerLeverageOperator",
+    "0x4dbe6ef549e9650f15cfc87f78438af8762667e2": "StrataPendleLoopOperator",
 }
 
 # ABI fragments for the few reads not already covered by the bundled ABIs.
@@ -144,6 +158,7 @@ class BatchInfo:
     deadline: int | None = None
     pendle_market: str | None = None  # only present for executeLoop calldata
     loop_steps: int | None = None
+    order_book: bool | None = None  # limit-order routing: any step/leg carries a non-empty limit
 
 
 def decode_evc_batch(data_hex: str) -> BatchInfo:
@@ -172,10 +187,7 @@ def decode_evc_batch(data_hex: str) -> BatchInfo:
             if on_behalf != ZERO:
                 info.borrower = to_checksum_address(on_behalf)
         elif sel == SEL_EXECUTE_LOOP:
-            params = abi_decode(
-                ["(address,uint256,address,uint256,(uint256,uint256,(uint256,uint256,uint256,uint256,uint256))[])"],
-                item_data[4:],
-            )[0]
+            params = abi_decode([_LOOP_PARAMS], item_data[4:])[0]
             cv, seed, market, deadline, steps = params
             info.op_type = "executeLoop"
             info.cv = to_checksum_address(cv)
@@ -183,6 +195,17 @@ def decode_evc_batch(data_hex: str) -> BatchInfo:
             info.pendle_market = to_checksum_address(market)
             info.loop_steps = len(steps)
             info.min_out = sum(s[1] for s in steps)  # Σ per-step minPtOut
+            # Book-routed iff any step carries a non-empty limit (limitRouter != 0-address).
+            info.order_book = any(s[3][0] != ZERO for s in steps)
+            if on_behalf != ZERO:
+                info.borrower = to_checksum_address(on_behalf)
+        elif sel == SEL_EXECUTE_LEVERAGE_FL:
+            cv, seed, flash, market, minout, deadline, _guess, limit = abi_decode([_LEVERAGE_PARAMS], item_data[4:])[0]
+            info.op_type = "executeLeverage_FL"
+            info.cv = to_checksum_address(cv)
+            info.seed, info.flashloan, info.min_out, info.deadline = seed, flash, minout, deadline
+            info.pendle_market = to_checksum_address(market)
+            info.order_book = limit[0] != ZERO  # limitRouter set => order-book routed
             if on_behalf != ZERO:
                 info.borrower = to_checksum_address(on_behalf)
         elif sel == SEL_DEPOSIT_UNDERLYING:
@@ -567,13 +590,20 @@ def render(result: dict) -> str:
     lines: list[str] = []
     lines.append(f"Twyne Leveraged-Pendle Analysis — CV {result['cv']}")
     op = b.op_type + (f" · {b.operator_name}" if b.operator_name else "")
+    if b.order_book is not None:
+        op += " · order-book" if b.order_book else " · AMM-only"
     lines.append(f"  op: {op}")
     lines.append(
         f"  chain {result['chain_id']} · fork block {result.get('fork_block', 0):,} · borrower {result['borrower']}"
     )
-    if b.flashloan is not None:
+    if b.op_type == "executeLeverage_FL":
+        lines.append(
+            f"  seedUSDe: {(b.seed or 0) / 1e18:,.2f} · flashloanUSDe: {(b.flashloan or 0) / 1e18:,.2f}"
+            f" · minPtOut: {(b.min_out or 0) / 1e18:,.2f}"
+        )
+    elif b.flashloan is not None:
         lines.append(f"  flashloan: {b.flashloan / 1e18:,.2f} · minPtOut: {b.min_out / 1e18:,.2f}" if b.min_out else "")
-    if b.seed is not None:
+    if b.seed is not None and b.op_type == "executeLoop":
         lines.append(f"  seedUSDe: {b.seed / 1e18:,.2f} · loops: {b.loop_steps} · ΣminPtOut: {b.min_out / 1e18:,.2f}")
     if b.deposit_underlying:
         lines.append(f"  depositUnderlying (PT equity): {b.deposit_underlying / 1e18:,.2f}")
