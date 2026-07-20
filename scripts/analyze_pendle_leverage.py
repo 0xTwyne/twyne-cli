@@ -89,6 +89,7 @@ KNOWN_OPERATORS = {
     "0x451949bde57abe2f5dbd4758cd50c6dcfc093a4c": "AaveV3LeverageOperator",
     "0x335ab81f1c3d9f72639004d3e982902458cf29b3": "EulerLeverageOperator",
     "0x4dbe6ef549e9650f15cfc87f78438af8762667e2": "StrataPendleLoopOperator",
+    "0x4d9c89819d87d2d5014b864c1eedcc068f0ecb65": "StrataPendleLeverageOperator_FL",
 }
 
 # ABI fragments for the few reads not already covered by the bundled ABIs.

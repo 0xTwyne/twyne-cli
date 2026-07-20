@@ -32,6 +32,10 @@ SRUSDE = "0x3d7d6fdf07EE548B939A80edbc9B2256d0cdc003"
 PT = "0x59bC9FaE5D62B19d4f8d07D758047aCb9EE19d34"
 SRUSDE_MARKET = "0x66Ec657C59cdcaf171aB43B83da3942758bF8a97"
 ZERO = "0x0000000000000000000000000000000000000000"
+# The Pendle markets/{market}/swap endpoint rejects a zero receiver ("Invalid receiver address"); the
+# value doesn't affect the returned limit/guess data (the operator overrides the on-chain receiver), so
+# quote with a non-zero placeholder.
+QUOTE_RECEIVER = "0x000000000000000000000000000000000000dEaD"
 SEL_EXECUTE_LEVERAGE_FL = "934bb94d"
 
 # executeLeverage((address,uint256,uint256,address,uint256,uint256,APPROX,LIMIT))
@@ -52,7 +56,7 @@ def cast_call(rpc: str, to: str, sig: str, *args: str) -> int:
 def sdk_quote(market: str, srusde_wad: int, slippage: float) -> dict:
     url = (
         f"https://api-v2.pendle.finance/core/v2/sdk/1/markets/{market}/swap"
-        f"?receiver={ZERO}&slippage={slippage}&tokenIn={SRUSDE}&tokenOut={PT}&amountIn={srusde_wad}"
+        f"?receiver={QUOTE_RECEIVER}&slippage={slippage}&tokenIn={SRUSDE}&tokenOut={PT}&amountIn={srusde_wad}"
     )
     out = subprocess.run(["curl", "-s", "--max-time", "40", url], capture_output=True, text=True).stdout
     d = json.loads(out)
