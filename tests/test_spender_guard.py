@@ -20,7 +20,7 @@ REQUIRED_EVCS = [
     "0xa6Eb5d620Cac284242b03bF498375922882A7876",  # whitelist-launch Twyne EVC
     "0x0C9a3dd6b8F28529d72d7f9cE918D493519EE383",  # Euler EVC
 ]
-SAFE = "0x335AB81f1C3d9f72639004d3e982902458CF29b3"  # Euler Leverage Operator
+SAFE = "0xd07e1DD26f415feD3e8c490623a80aB55cf7bDbB"  # Euler Leverage Operator
 REPO = Path(__file__).resolve().parents[1]
 
 

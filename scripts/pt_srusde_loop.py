@@ -74,7 +74,7 @@ except Exception:  # pragma: no cover - keep runnable if repo layout differs
 # --- addresses (source: repos/tech-notes/public-launch-addresses/TwyneAddresses_current_1.json
 #     + PT-srUSDe-22OCT2026 listing notes; all verified on-chain) -------------------------
 EVC = cs("0xef39D6493884C4C84D38a4bFF879Ce16CEdE702a")
-HSV = cs("0x5A919b9A77ee391AB48208A93e0684c24F99B07a")  # HealthStatViewer (current)
+HSV = cs("0xf88A9f96fa0798Ed322CD0e60435e4F111059DEf")  # HealthStatViewer (current)
 USDe = cs("0x4c9EDD5852cd905f086C759E8383e09bff1E68B3")
 SRUSDE = cs("0x3d7d6fdf07EE548B939A80edbc9B2256d0cdc003")  # Strata srUSDe metavault
 STRATA_DEPOSITOR = cs("0x7a6AD3753b51cB0161405e93645B5E1f95b6e50F")  # TrancheDepositor (proxy)
