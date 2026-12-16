@@ -286,7 +286,7 @@ CLI (Click via Ape)
 
 | Contract | Address | Purpose |
 |----------|---------|---------|
-| HealthStatViewer | `0x0dd9065c998E75657BcE6C3a11d7F5AbA5CBdbD4` | Health factor queries |
+| HealthStatViewer | `0xf88A9f96fa0798Ed322CD0e60435e4F111059DEf` | Health factor queries |
 | VaultManager | `0x0acd3A3c8Ab6a5F7b5A594C88DFa28999dA858aC` | Protocol parameters |
 | CollateralVaultFactory | `0xa1517cCe0bE75700A8838EA1cEE0dc383cd3A332` | Vault enumeration + creation |
 | Twyne EVC | `0xef39D6493884C4C84D38a4bFF879Ce16CEdE702a` | EVC for vault operations |
@@ -294,9 +294,9 @@ CLI (Click via Ape)
 | Euler Oracle Router | `0xb001f039D76bA48E577A17c04b6940DB37aF8648` | Euler price quotes |
 | Aave Oracle Router | `0x5D7A67418ee94259fd3A6091E2Cc0baeedfFA185` | Aave price quotes |
 | Aave V3 Pool | `0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2` | Aave position data |
-| Euler Leverage Operator | `0x335AB81f1C3d9f72639004d3e982902458CF29b3` | Leverage via Euler |
+| Euler Leverage Operator | `0xd07e1DD26f415feD3e8c490623a80aB55cf7bDbB` | Leverage via Euler |
 | Euler Deleverage Operator | `0x36b2Bd4E17827E9dEABdB3AD520AC597972196D4` | Deleverage via Euler |
-| Aave V3 Leverage Operator | `0x451949bde57aBe2F5DBD4758Cd50C6DCfC093A4C` | Leverage via Aave |
+| Aave V3 Leverage Operator | `0xb7a7Cf5EB16C124562857632F8f86Ed627e6cc35` | Leverage via Aave |
 | Aave V3 Deleverage Operator | `0x229fE10bC00bBE99Ac99703647D4f74F31605e91` | Deleverage via Aave |
 | Aave V3 Teleport Operator | `0x868a21426852A775395d4b90De23B3e3E662bd78` | Teleport via Aave |
 
